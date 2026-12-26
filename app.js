@@ -178,13 +178,58 @@
         d = await crypto.subtle.encrypt({ name: "AES-GCM", iv: l }, p, r);
       s.pin = { salt: D(c), iv: D(l), cipher: D(new Uint8Array(d)) };
     } else s.key = D(r);
-    return D(B.encode(JSON.stringify(s)));
+    return compactLink(s);
   }
-  function be(e) {
+  // Mismo formato que el QR ENLACE1. El primer byte (0–3) distingue
+  // estos enlaces del JSON anterior. Todo sigue dentro del fragmento #f=.
+  function compactLink(data) {
+    const hexBytes = value => value.replaceAll("-", "").match(/../g).map(pair => parseInt(pair, 16));
+    const flags = (data.folder ? 1 : 0) | (data.pin ? 2 : 0);
+    const key = data.pin ? [data.pin.salt, data.pin.iv, data.pin.cipher] : [data.key];
+    const ids = data.batch ? [data.batch.group, ...data.batch.ids] : [data.id];
+    return D(Uint8Array.from([
+      flags, ...hexBytes(data.token),
+      ...key.flatMap(value => Array.from(L(value))), ...ids.flatMap(hexBytes),
+    ]));
+  }
+  function unpackLink(bytes) {
+    const flags = bytes[0];
+    const hasPin = flags & 2;
+    // Tras los secretos va un UUID o el grupo seguido de 2 a 20 UUID.
+    const count = (bytes.length - 1 - 32 - (hasPin ? 76 : 32)) / 16;
+    if (!Number.isInteger(count) || (count !== 1 && (count < 3 || count > MAX_PARTS + 1))) z();
+    let offset = 1;
+    function take(length) {
+      const start = offset;
+      offset += length;
+      return bytes.subarray(start, offset);
+    }
+    const hex = length => Array.from(take(length), b => b.toString(16).padStart(2, "0")).join("");
+    const uuid = () => [hex(4), hex(2), hex(2), hex(2), hex(6)].join("-");
+    const data = { v: 1, token: hex(32) };
+    if (flags & 1) data.folder = true;
+    if (hasPin) data.pin = { salt: D(take(16)), iv: D(take(12)), cipher: D(take(48)) };
+    else data.key = D(take(32));
+    if (count === 1) data.id = uuid();
+    else {
+      data.v = 2;
+      data.batch = { group: uuid(), ids: Array.from({ length: count - 1 }, uuid) };
+      data.id = data.batch.ids[0];
+    }
+    return data;
+  }
+  function be(e, compactOnly = false) {
     (typeof e != "string" || e.length > 2048) && z();
     let t;
     try {
-      t = JSON.parse(de.decode(L(e)));
+      const bytes = L(e);
+      if (bytes[0] <= 3) {
+        if (D(bytes) !== e) z();
+        t = unpackLink(bytes);
+      } else {
+        if (compactOnly) z();
+        t = JSON.parse(de.decode(bytes));
+      }
     } catch {
       throw new Error("El enlace no es v\xE1lido.");
     }

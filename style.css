@@ -370,6 +370,68 @@ input::placeholder {
 #capacity::-moz-progress-bar {
   background: #d0d0ce;
 }
+#space-usage {
+  min-width: 0;
+  padding: 14px 0;
+  border-bottom: 1px solid #383838;
+  font-variant-numeric: tabular-nums;
+}
+.usage-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 550;
+}
+#usage-title {
+  margin: 0;
+  font: inherit;
+}
+#usage-total,
+#usage-list span {
+  white-space: nowrap;
+}
+#usage-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  max-height: min(192px, 32vh);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #777 #161616;
+}
+#usage-list:focus-visible {
+  outline: 2px solid #eee;
+  outline-offset: 3px;
+}
+#usage-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  padding: 8px 0;
+  border-top: 1px solid #292929;
+  font-size: 13px;
+  line-height: 1.4;
+}
+#usage-list bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+}
+#usage-list time,
+#usage-status,
+#usage-privacy {
+  grid-column: 1 / -1;
+  color: #b0b0ad;
+  font-size: 12px;
+  line-height: 1.45;
+}
+#usage-status:not(:empty),
+#usage-privacy {
+  margin-top: 6px;
+}
 .storage-settings {
   display: grid;
   gap: 14px;

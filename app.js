@@ -337,8 +337,8 @@
       secret, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"],
     );
   }
-  async function codeRequest(action, body) {
-    const response = await fetch(new URL(R).origin + "/rest/v1/rpc/enlace_short_" + action, {
+  async function publicRpc(name, body) {
+    const response = await fetch(new URL(R).origin + "/rest/v1/rpc/" + name, {
       method: "POST", credentials: "omit", redirect: "error", cache: "no-store",
       signal: globalThis.AbortSignal?.timeout?.(8000),
       headers: {
@@ -347,8 +347,11 @@
       },
       body: JSON.stringify(body),
     });
-    if (!response.ok) throw new Error("No se pudo consultar el código. Inténtalo de nuevo.");
+    if (!response.ok) throw new Error("No se pudo completar la consulta.");
     return response.json();
+  }
+  function codeRequest(action, body) {
+    return publicRpc("enlace_short_" + action, body);
   }
   async function registerCode(fragment, part) {
     const code = D(N(16));
@@ -787,6 +790,7 @@
       {
         save: l,
         forget: p,
+        entries: s,
         updateParts(id, parts) {
           const item = s().find((row) => row.id === id);
           if (item?.parts.length) l(updateRemaining(item, parts));
@@ -1053,12 +1057,12 @@
     receiveVersion = 0,
     preview = null,
     X = !1,
-    _ = (e) => {
+    _ = (e, digits = 1) => {
       let t = e || 0;
       if (t < 1e3) return t + " B";
       let r = Math.min(3, Math.floor(Math.log(t) / Math.log(1e3)));
       return (
-        (t / 1e3 ** r).toLocaleString("es", { maximumFractionDigits: 1 }) +
+        (t / 1e3 ** r).toLocaleString("es", { maximumFractionDigits: digits }) +
         " " +
         ["B", "KB", "MB", "GB"][r]
       );
@@ -1102,7 +1106,86 @@
     }
     return s;
   }
+  let spaceVersion = 0;
+  const usageDate = new Intl.DateTimeFormat("es", {
+    day: "numeric", month: "short", year: "numeric",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+  });
+  const usageStates = {
+    ready: "", pending: "Pendiente", uploading: "Subiendo",
+    deleting: "Eliminando", expired: "Vencido",
+  };
+  function usageMessage(message) {
+    const list = n("usage-list");
+    list.replaceChildren();
+    list.hidden = true;
+    n("usage-privacy").hidden = true;
+    n("usage-status").textContent = message;
+  }
+  async function usageNames() {
+    // La referencia de un lote puede corresponder a cualquiera de sus partes.
+    // El cruce con el historial se hace aquí, sin enviar nombres ni identificadores.
+    const names = new Map();
+    for (const item of ce.entries()) {
+      names.set(item.id, item.name);
+      for (const part of item.parts) names.set(part.id, item.name);
+    }
+    return new Map(await Promise.all([...names].map(async ([id, name]) =>
+      [await we("enlace-usage-v1:" + id.toLowerCase()), name]
+    )));
+  }
+  async function showUsage(used, version) {
+    const list = n("usage-list");
+    n("space-usage").hidden = false;
+    n("usage-total").textContent = _(used, 2);
+    n("usage-total").title = used.toLocaleString("es") + " bytes";
+    if (used === 0) return usageMessage("No hay envíos.");
+    if (list.hidden) usageMessage("Consultando envíos…");
+    try {
+      const rows = await publicRpc("enlace_space_usage", {});
+      if (version !== spaceVersion) return;
+      if (!Array.isArray(rows) || !rows.every(row =>
+        typeof row?.ref === "string" && ue.test(row.ref) &&
+        Number.isSafeInteger(row.size) && row.size > 0 &&
+        typeof row.expires_at === "string" && Number.isFinite(Date.parse(row.expires_at)) &&
+        typeof row.state === "string" && Object.hasOwn(usageStates, row.state)
+      )) throw new Error();
+      if (!rows.length) return usageMessage("No hay envíos para mostrar.");
+      const names = await usageNames();
+      if (version !== spaceVersion) return;
+      rows.sort((a, b) => Date.parse(a.expires_at) - Date.parse(b.expires_at));
+      let unknown = 0;
+      const items = rows.map(row => {
+        const item = document.createElement("li");
+        const name = document.createElement("bdi");
+        const size = document.createElement("span");
+        const time = document.createElement("time");
+        name.textContent = names.get(row.ref) || "Envío " + ++unknown;
+        name.title = name.textContent;
+        size.textContent = _(row.size, 2);
+        size.title = row.size.toLocaleString("es") + " bytes";
+        const date = new Date(row.expires_at);
+        const state = usageStates[row.state];
+        const past = row.state === "expired" || date.getTime() <= Date.now();
+        time.dateTime = date.toISOString();
+        time.textContent = (state && row.state !== "expired" ? state + " · " : "") +
+          (past ? "Venció " : "Vence ") + usageDate.format(date);
+        item.append(name, size, time);
+        return item;
+      });
+      list.replaceChildren(...items);
+      list.hidden = false;
+      n("usage-status").textContent = "";
+      n("usage-privacy").hidden = false;
+    } catch {
+      if (version === spaceVersion) usageMessage("No se pudo cargar el detalle de los envíos.");
+    }
+  }
   function le(e) {
+    if (e?.ready && !n("setup-notice").hidden) {
+      n("setup-notice").hidden = true;
+      n("choose-file").disabled = n("choose-folder").disabled = false;
+    }
     if (
       Number.isSafeInteger(e?.max_batch_file_bytes) &&
       e.max_batch_file_bytes > 0
@@ -1122,19 +1205,38 @@
       meter.value = Math.max(0, e.capacity_bytes - e.available_bytes);
       meter.hidden = false;
     }
+    if (Number.isSafeInteger(e?.used_bytes) && e.used_bytes >= 0)
+      void showUsage(e.used_bytes, spaceVersion);
+    else n("space-usage").hidden = true;
     Number.isSafeInteger(e?.available_bytes) &&
     Number.isSafeInteger(e?.capacity_bytes)
       ? (n("space-available").textContent =
           _(e.available_bytes) + " libres de " + _(e.capacity_bytes))
       : (n("space-available").textContent = "\u2014");
   }
-  async function W() {
-    if (R)
-      try {
-        le(await P("/status"));
-      } catch {
+  async function W({ initial = false, required = false } = {}) {
+    if (!R) return;
+    const version = ++spaceVersion;
+    try {
+      const status = await P("/status");
+      if (version === spaceVersion) le(status);
+      return status;
+    } catch (error) {
+      if (version === spaceVersion) {
         n("space-available").textContent = "\u2014";
+        n("capacity").hidden = true;
+        n("space-usage").hidden = false;
+        n("usage-total").textContent = "—";
+        n("usage-total").title = "";
+        usageMessage("No se pudo consultar el espacio. Revisa tu conexión.");
+        if (initial) {
+          n("setup-notice").hidden = false;
+          n("setup-notice").textContent = error.message;
+          n("choose-file").disabled = n("choose-folder").disabled = true;
+        }
       }
+      if (required) throw error;
+    }
   }
   function Z(e, t = !1) {
     if (!(M || !e)) {
@@ -1274,8 +1376,7 @@
       const partBytes = partSizeFor(r.size);
       let o = r.size > Ie,
         s = o ? Math.ceil(r.size / partBytes) : 1,
-        c = await P("/status");
-      le(c);
+        c = await W({ required: true });
       if (
         r.size > MAX_SIZE ||
         (r.size > Ve && (!compress || Ve < ORIGINAL_LIMIT))
@@ -1922,19 +2023,11 @@
   setInterval(() => {
     document.visibilityState === "visible" && !M && W();
   }, 6e4);
-  (async () => {
-    if (!R)
-      ((n("setup-notice").hidden = !1),
-        (n("choose-file").disabled = !0),
-        (n("choose-folder").disabled = !0));
-    else
-      try {
-        le(await P("/status"));
-      } catch (e) {
-        ((n("setup-notice").hidden = !1),
-          (n("setup-notice").textContent = e.message),
-          (n("choose-file").disabled = !0),
-          (n("choose-folder").disabled = !0));
-      }
-  })();
+  if (!R) {
+    n("setup-notice").hidden = false;
+    n("choose-file").disabled = n("choose-folder").disabled = true;
+  } else {
+    window.addEventListener("online", W);
+    W({ initial: true });
+  }
 })();

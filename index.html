@@ -20,9 +20,9 @@
       href="./favicon.svg?v=c2094cdf1acc9636"
       type="image/svg+xml"
     />
-    <link rel="stylesheet" href="./style.css?v=e93d5cd74e7b6748" />
+    <link rel="stylesheet" href="./style.css?v=2850f12f2b1173e9" />
     <script src="./compression.js?v=16f8f52929815cf9" defer></script>
-    <script src="./app.js?v=29a55b6aabb66267" defer></script>
+    <script src="./app.js?v=067a6ef7c354dc50" defer></script>
   </head>
   <body>
     <main>
@@ -43,6 +43,17 @@
           aria-label="Espacio ocupado"
           hidden
         ></progress>
+        <section id="space-usage" aria-labelledby="usage-title" hidden>
+          <div class="usage-heading">
+            <h2 id="usage-title">Espacio ocupado</h2>
+            <span id="usage-total"></span>
+          </div>
+          <p id="usage-status" role="status"></p>
+          <ul id="usage-list" aria-label="Envíos por fecha de vencimiento, hora local" tabindex="0" hidden></ul>
+          <p id="usage-privacy" hidden>
+            El tamaño y el vencimiento son visibles para todos. Los nombres solo aparecen si están en el historial de este dispositivo.
+          </p>
+        </section>
         <div id="drop-zone" class="drop-zone">
           <button id="choose-file" class="button secondary" type="button">
             Elegir archivo

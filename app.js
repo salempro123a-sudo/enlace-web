@@ -290,9 +290,27 @@
     }
   }
   // La URL y el código son dos formas de compartir el mismo envío.
-  // El servidor recibe una referencia opaca y el fragmento cifrado, nunca el código.
+  // Supabase recibe una referencia opaca. is.gd recibe la URL de acceso.
   function isShareCode(value) {
     return typeof value === "string" && /^[A-Za-z0-9_-]{21}[AQgw]$/.test(value);
+  }
+  async function shortAddress(code) {
+    if (!isShareCode(code)) z();
+    const direct = PUBLIC_LINK + "#" + code;
+    try {
+      const result = await fetch("https://is.gd/create.php", {
+        method: "POST", credentials: "omit", redirect: "error", cache: "no-store",
+        referrerPolicy: "no-referrer", signal: globalThis.AbortSignal?.timeout?.(6500),
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "format=json&url=" + encodeURIComponent(direct),
+      });
+      if (result.ok) {
+        const { shorturl } = await result.json();
+        if (typeof shorturl === "string" && /^https:\/\/is\.gd\/[a-zA-Z0-9]{6}$/.test(shorturl))
+          return shorturl;
+      }
+    } catch {}
+    return direct;
   }
   const codeLookup = code => we("enlace-lookup-v1:" + code);
   async function codeKey(code, iv) {
@@ -1305,6 +1323,7 @@
   }
   async function Je() {
     if (!I || M || !R) return;
+    const shorten = n("use-short-link").checked;
     const compress = n("save-space").checked && codec?.supported;
     const remember = n("remember-removal").checked;
     let e = se,
@@ -1448,7 +1467,8 @@
       n("share-code").value = code;
       n("short-share").hidden = !code;
       n("short-share").open = false;
-      const address = PUBLIC_LINK + (code ? "#" + code : "#f=" + m);
+      const address = shorten && code ? await shortAddress(code)
+        : PUBLIC_LINK + (code ? "#" + code : "#f=" + m);
       ((n("share-link").value = address),
         (n("result-name").textContent = r.name),
         (n("result-size").textContent = _(r.size)),

@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src https://pjaszmbselyhtvuhaegx.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src https://pjaszmbselyhtvuhaegx.supabase.co https://is.gd/create.php; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
@@ -20,9 +20,9 @@
       href="./favicon.svg?v=c2094cdf1acc9636"
       type="image/svg+xml"
     />
-    <link rel="stylesheet" href="./style.css?v=5cebe0a4732f4080" />
+    <link rel="stylesheet" href="./style.css?v=a8016e80d5d32602" />
     <script src="./compression.js?v=16f8f52929815cf9" defer></script>
-    <script src="./app.js?v=ab91770a65787fc9" defer></script>
+    <script src="./app.js?v=508393daab0d5f69" defer></script>
   </head>
   <body>
     <main>
@@ -89,6 +89,10 @@
           />
         </div>
         <div class="storage-settings">
+          <label class="short-option">
+            <input type="checkbox" id="use-short-link" checked autocomplete="off" />
+            <span>Usar enlace corto<small>El acortador recibe el enlace completo</small></span>
+          </label>
           <label id="compression-option" hidden>
             <input type="checkbox" id="save-space" />
             <span

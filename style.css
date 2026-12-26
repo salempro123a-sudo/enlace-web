@@ -372,23 +372,8 @@ input::placeholder {
 }
 #space-usage {
   min-width: 0;
-  padding: 14px 0;
-  border-bottom: 1px solid #383838;
   font-variant-numeric: tabular-nums;
 }
-.usage-heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 14px;
-  font-weight: 550;
-}
-#usage-title {
-  margin: 0;
-  font: inherit;
-}
-#usage-total,
 #usage-list span {
   white-space: nowrap;
 }
@@ -410,9 +395,11 @@ input::placeholder {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 2px 12px;
   padding: 8px 0;
-  border-top: 1px solid #292929;
   font-size: 13px;
   line-height: 1.4;
+}
+#usage-list li + li {
+  border-top: 1px solid #292929;
 }
 #usage-list bdi {
   overflow: hidden;
@@ -421,15 +408,13 @@ input::placeholder {
   text-align: start;
 }
 #usage-list time,
-#usage-status,
-#usage-privacy {
+#usage-status {
   grid-column: 1 / -1;
   color: #b0b0ad;
   font-size: 12px;
   line-height: 1.45;
 }
-#usage-status:not(:empty),
-#usage-privacy {
+#usage-status:not(:empty) {
   margin-top: 6px;
 }
 .storage-settings {
@@ -598,11 +583,6 @@ input::placeholder {
 #code-open {
   font-size: 14px;
 }
-#full-share.public input {
-  color: #f1f1ef;
-  font-size: 18px;
-  font-weight: 550;
-}
 #short-share summary {
   width: fit-content;
   padding: 12px 0;
@@ -617,18 +597,12 @@ input::placeholder {
   margin-top: 0;
 }
 @media (max-width: 435px) {
-  #short-share .link-box, #full-share:not(.public) {
+  #short-share .link-box, #full-share {
     flex-direction: column;
     gap: 10px;
   }
   #share-code {
     text-align: center;
-  }
-}
-@media (max-width: 370px) {
-  #full-share.public {
-    flex-direction: column;
-    gap: 10px;
   }
 }
 #new-upload,

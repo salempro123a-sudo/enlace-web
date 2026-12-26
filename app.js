@@ -1,5 +1,11 @@
 (() => {
   "use strict";
+  const PUBLIC_LINK = "https://enlpe.netlify.app/";
+  // El historial de borrado sigue disponible en el origen anterior.
+  if (location.origin === "https://salempro123a-sudo.github.io" && location.hash !== "#historial") {
+    location.replace(PUBLIC_LINK + location.hash);
+    return;
+  }
   // Siempre se respeta la cuota de bytes almacenados que anuncia el servidor.
   const MAX_PARTS = 20;
   const MAX_SIZE = 990_000_000;
@@ -287,47 +293,6 @@
   // El servidor recibe una referencia opaca y el fragmento cifrado, nunca el código.
   function isShareCode(value) {
     return typeof value === "string" && /^[A-Za-z0-9_-]{21}[AQgw]$/.test(value);
-  }
-  const SHORT_HOME = "https://is.gd/EnlacePE";
-  const FILE_PREFIX = "https://salempro123a-sudo.github.io/enlace-web/#f=";
-  const publicPattern = /^https:\/\/is\.gd\/[a-zA-Z0-9]{6}$/;
-
-  async function isgdRequest(action, params) {
-    let body;
-    if (action === "create" && params.url.startsWith(FILE_PREFIX) &&
-        isShareCode(params.url.slice(FILE_PREFIX.length))) {
-      body = "format=json&url=" + encodeURIComponent(params.url);
-    } else if (action === "forward" && publicPattern.test(params.shorturl)) {
-      body = "format=json&shorturl=" + encodeURIComponent(params.shorturl);
-    } else z();
-    const response = await fetch("https://is.gd/" + action + ".php", {
-      method: "POST", credentials: "omit", redirect: "error", cache: "no-store",
-      referrerPolicy: "no-referrer", signal: globalThis.AbortSignal?.timeout?.(10000),
-      headers: { "Content-Type": "application/x-www-form-urlencoded" }, body,
-    });
-    if (!response.ok) z();
-    return response.json();
-  }
-  async function expandPublicLink(slug) {
-    try {
-      const { url } = await isgdRequest("forward", { shorturl: "https://is.gd/" + slug });
-      if (!url.startsWith(FILE_PREFIX) || !isShareCode(url.slice(FILE_PREFIX.length))) z();
-      return url.slice(FILE_PREFIX.length);
-    } catch {
-      throw new Error("No se pudo abrir el enlace corto. Comprueba que sea de Enlace.");
-    }
-  }
-  async function shareAddress(original, code, publish) {
-    if (!code || original !== FILE_PREFIX + code) return original;
-    // El alias de la página es fijo. Solo se registra un envío si el remitente
-    // eligió la opción pública de este archivo antes de enviarlo.
-    if (publish) {
-      try {
-        const { shorturl } = await isgdRequest("create", { url: original });
-        if (typeof shorturl === "string" && publicPattern.test(shorturl)) return shorturl;
-      } catch {}
-    }
-    return SHORT_HOME + "#" + code;
   }
   const codeLookup = code => we("enlace-lookup-v1:" + code);
   async function codeKey(code, iv) {
@@ -1119,7 +1084,6 @@
     const list = n("usage-list");
     list.replaceChildren();
     list.hidden = true;
-    n("usage-privacy").hidden = true;
     n("usage-status").textContent = message;
   }
   async function usageNames() {
@@ -1137,8 +1101,6 @@
   async function showUsage(used, version) {
     const list = n("usage-list");
     n("space-usage").hidden = false;
-    n("usage-total").textContent = _(used, 2);
-    n("usage-total").title = used.toLocaleString("es") + " bytes";
     if (used === 0) return usageMessage("No hay envíos.");
     if (list.hidden) usageMessage("Consultando envíos…");
     try {
@@ -1176,7 +1138,6 @@
       list.replaceChildren(...items);
       list.hidden = false;
       n("usage-status").textContent = "";
-      n("usage-privacy").hidden = false;
     } catch {
       if (version === spaceVersion) usageMessage("No se pudo cargar el detalle de los envíos.");
     }
@@ -1226,8 +1187,6 @@
         n("space-available").textContent = "\u2014";
         n("capacity").hidden = true;
         n("space-usage").hidden = false;
-        n("usage-total").textContent = "—";
-        n("usage-total").title = "";
         usageMessage("No se pudo consultar el espacio. Revisa tu conexión.");
         if (initial) {
           n("setup-notice").hidden = false;
@@ -1346,7 +1305,6 @@
   }
   async function Je() {
     if (!I || M || !R) return;
-    const publish = n("public-link").checked === true;
     const compress = n("save-space").checked && codec?.supported;
     const remember = n("remember-removal").checked;
     let e = se,
@@ -1362,7 +1320,6 @@
       n("send-error").textContent = "PIN: de 6 a 12 n\xFAmeros.";
       return;
     }
-    n("public-link").checked = false;
     ((M = !0),
       F("progress"),
       (n("progress-title").textContent = "Preparando\u2026"),
@@ -1483,8 +1440,7 @@
           pin: t,
           batch: h,
           ...(e ? { folder: !0 } : {}),
-        }),
-        E = new URL(location.href);
+        });
       n("progress-title").textContent = "Creando enlace…";
       // El fallo del registro opcional nunca invalida una subida terminada.
       const code = await registerCode(m, i[0]).catch(() => "");
@@ -1492,16 +1448,7 @@
       n("share-code").value = code;
       n("short-share").hidden = !code;
       n("short-share").open = false;
-      E.search = "";
-      if (E.pathname.endsWith("/index.html")) E.pathname = E.pathname.slice(0, -10);
-      E.hash = "f=" + (code || m);
-      const address = await shareAddress(E.href, code, publish);
-      const shortened = publicPattern.test(address);
-      n("full-share").className = shortened ? "link-box public" : "link-box";
-      n("short-status").hidden = !publish;
-      n("short-status").textContent = !publish ? "" : shortened
-        ? "Enlace público de is.gd. El acceso vence con el envío."
-        : "No se pudo confirmar el enlace de 20 caracteres. Puedes copiar el enlace de arriba.";
+      const address = PUBLIC_LINK + (code ? "#" + code : "#f=" + m);
       ((n("share-link").value = address),
         (n("result-name").textContent = r.name),
         (n("result-size").textContent = _(r.size)),
@@ -1826,7 +1773,7 @@
   n("copy-code").addEventListener("click", async () => {
     try {
       const code = n("share-code").value;
-      await copyShareCode(code, FILE_PREFIX + code);
+      await copyShareCode(code, PUBLIC_LINK + "#f=" + code);
       ie("Código copiado");
     } catch {
       n("share-code").select();
@@ -1977,8 +1924,7 @@
     n("download-again").hidden = true;
     n("pin-form").hidden = true;
     const privateCode = isShareCode(receiveHash.slice(1)) ? receiveHash.slice(1) : "";
-    const publicAlias = n("link-entry") && /^#isgd=([A-Za-z0-9]{6})$/.exec(receiveHash);
-    if (receiveHash.startsWith("#f=") || privateCode || publicAlias) {
+    if (receiveHash.startsWith("#f=") || privateCode) {
       if ((F("receive"), !R)) {
         ((n("receive-title").textContent = "No disponible"),
           (n("receive-description").textContent = ""));
@@ -1986,11 +1932,9 @@
       }
       try {
         const fragment = privateCode || receiveHash.slice(3);
-        if (publicAlias || isShareCode(fragment)) {
+        if (isShareCode(fragment)) {
           n("receive-title").textContent = "Abriendo…";
-          const code = publicAlias ? await expandPublicLink(publicAlias[1]) : fragment;
-          if (version !== receiveVersion || !currentHash()) return;
-          const resolved = await resolveCode(code);
+          const resolved = await resolveCode(fragment);
           if (version !== receiveVersion || !currentHash()) return;
           C = resolved;
         } else C = be(fragment);

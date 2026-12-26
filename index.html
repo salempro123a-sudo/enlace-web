@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src https://pjaszmbselyhtvuhaegx.supabase.co https://is.gd/create.php https://is.gd/forward.php; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src https://pjaszmbselyhtvuhaegx.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
@@ -20,9 +20,9 @@
       href="./favicon.svg?v=c2094cdf1acc9636"
       type="image/svg+xml"
     />
-    <link rel="stylesheet" href="./style.css?v=2850f12f2b1173e9" />
+    <link rel="stylesheet" href="./style.css?v=5cebe0a4732f4080" />
     <script src="./compression.js?v=16f8f52929815cf9" defer></script>
-    <script src="./app.js?v=067a6ef7c354dc50" defer></script>
+    <script src="./app.js?v=ab91770a65787fc9" defer></script>
   </head>
   <body>
     <main>
@@ -40,20 +40,13 @@
           id="capacity"
           value="0"
           max="1"
-          aria-label="Espacio ocupado"
+          aria-label="Espacio"
           hidden
         ></progress>
-        <section id="space-usage" aria-labelledby="usage-title" hidden>
-          <div class="usage-heading">
-            <h2 id="usage-title">Espacio ocupado</h2>
-            <span id="usage-total"></span>
-          </div>
+        <div id="space-usage" hidden>
           <p id="usage-status" role="status"></p>
           <ul id="usage-list" aria-label="Envíos por fecha de vencimiento, hora local" tabindex="0" hidden></ul>
-          <p id="usage-privacy" hidden>
-            El tamaño y el vencimiento son visibles para todos. Los nombres solo aparecen si están en el historial de este dispositivo.
-          </p>
-        </section>
+        </div>
         <div id="drop-zone" class="drop-zone">
           <button id="choose-file" class="button secondary" type="button">
             Elegir archivo
@@ -96,12 +89,6 @@
           />
         </div>
         <div class="storage-settings">
-          <label>
-            <input type="checkbox" id="public-link" autocomplete="off" />
-            <span>Enlace público de 20 caracteres
-              <small>is.gd guardará el enlace de acceso. Úsalo solo para archivos públicos.</small>
-            </span>
-          </label>
           <label id="compression-option" hidden>
             <input type="checkbox" id="save-space" />
             <span
@@ -181,7 +168,6 @@
           </button>
         </div>
         <p id="expiration-text" class="note"></p>
-        <p id="short-status" class="storage-info" role="status" hidden></p>
         <details id="short-share" hidden>
           <summary>Ver código</summary>
           <div class="link-box">

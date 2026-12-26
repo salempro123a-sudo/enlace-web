@@ -530,34 +530,43 @@ input::placeholder {
 #code-entry {
   font-size: 16px;
 }
-#code-form, #full-share.compact {
+#code-form {
   margin-top: 0;
 }
 #code-open {
   font-size: 14px;
 }
-#full-share.compact input {
-  display: none;
+#full-share.public input {
+  color: #f1f1ef;
+  font-size: 18px;
+  font-weight: 550;
 }
-#full-share.compact .button {
-  min-height: 44px;
-  padding: 0;
-  background: none;
-  border: 0;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  color: #ececea;
+#short-share summary {
+  width: fit-content;
+  padding: 12px 0;
+  color: #b0b0ad;
+  font-size: 13px;
+  cursor: pointer;
 }
-#full-share.compact .button:hover {
+#short-share summary:hover {
   color: #fff;
 }
+#short-share .link-box {
+  margin-top: 0;
+}
 @media (max-width: 435px) {
-  #short-share .link-box {
+  #short-share .link-box, #full-share:not(.public) {
     flex-direction: column;
     gap: 10px;
   }
   #share-code {
     text-align: center;
+  }
+}
+@media (max-width: 370px) {
+  #full-share.public {
+    flex-direction: column;
+    gap: 10px;
   }
 }
 #new-upload,

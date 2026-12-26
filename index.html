@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src https://pjaszmbselyhtvuhaegx.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src https://pjaszmbselyhtvuhaegx.supabase.co https://is.gd/create.php https://is.gd/forward.php; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
@@ -20,9 +20,9 @@
       href="./favicon.svg?v=c2094cdf1acc9636"
       type="image/svg+xml"
     />
-    <link rel="stylesheet" href="./style.css?v=059200d4e79e6af1" />
+    <link rel="stylesheet" href="./style.css?v=e93d5cd74e7b6748" />
     <script src="./compression.js?v=16f8f52929815cf9" defer></script>
-    <script src="./app.js?v=2104664aa87689f6" defer></script>
+    <script src="./app.js?v=29a55b6aabb66267" defer></script>
   </head>
   <body>
     <main>
@@ -85,6 +85,12 @@
           />
         </div>
         <div class="storage-settings">
+          <label>
+            <input type="checkbox" id="public-link" autocomplete="off" />
+            <span>Enlace público de 20 caracteres
+              <small>is.gd guardará el enlace de acceso. Úsalo solo para archivos públicos.</small>
+            </span>
+          </label>
           <label id="compression-option" hidden>
             <input type="checkbox" id="save-space" />
             <span
@@ -150,14 +156,6 @@
         <div class="file-details">
           <strong id="result-name"></strong><span id="result-size"></span>
         </div>
-        <div id="short-share" hidden>
-          <div class="link-box">
-            <input id="share-code" aria-label="Código para compartir" type="text"
-              readonly autocomplete="off" spellcheck="false" />
-            <button id="copy-code" class="button primary" type="button">Copiar código</button>
-          </div>
-          <p class="note">Quien lo reciba puede pegarlo en «Abrir código» de Enlace.</p>
-        </div>
         <label class="sr-only" for="share-link">Enlace para compartir</label>
         <div class="link-box" id="full-share">
           <input
@@ -172,6 +170,16 @@
           </button>
         </div>
         <p id="expiration-text" class="note"></p>
+        <p id="short-status" class="storage-info" role="status" hidden></p>
+        <details id="short-share" hidden>
+          <summary>Ver código</summary>
+          <div class="link-box">
+            <input id="share-code" aria-label="Código para compartir" type="text"
+              readonly autocomplete="off" spellcheck="false" />
+            <button id="copy-code" class="button primary" type="button">Copiar código</button>
+          </div>
+          <p class="note">Quien lo reciba puede pegarlo en «Abrir código» de Enlace.</p>
+        </details>
         <p id="saving-result" class="storage-info" hidden></p>
         <button id="new-upload" class="button secondary" type="button">
           Otro envío

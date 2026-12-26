@@ -20,9 +20,9 @@
       href="./favicon.svg?v=c2094cdf1acc9636"
       type="image/svg+xml"
     />
-    <link rel="stylesheet" href="./style.css?v=615cccb13d9686c8" />
+    <link rel="stylesheet" href="./style.css?v=059200d4e79e6af1" />
     <script src="./compression.js?v=16f8f52929815cf9" defer></script>
-    <script src="./app.js?v=a7c6863d87885e3f" defer></script>
+    <script src="./app.js?v=2104664aa87689f6" defer></script>
   </head>
   <body>
     <main>
@@ -107,6 +107,15 @@
         <button id="send-button" class="button primary" type="button" disabled>
           Crear enlace
         </button>
+        <button id="code-open" class="text-button" type="button" hidden
+          aria-controls="code-form" aria-expanded="false">Abrir código</button>
+        <form class="link-box" id="code-form" hidden autocomplete="off">
+          <input id="code-entry" aria-label="Código recibido" placeholder="Pega el código"
+            type="text" spellcheck="false" autocapitalize="off" autocorrect="off"
+            autocomplete="off" aria-describedby="code-error" required />
+          <button type="submit" class="button secondary">Abrir</button>
+        </form>
+        <p id="code-error" class="error" role="alert"></p>
         <section
           id="history"
           class="history"
@@ -141,8 +150,16 @@
         <div class="file-details">
           <strong id="result-name"></strong><span id="result-size"></span>
         </div>
+        <div id="short-share" hidden>
+          <div class="link-box">
+            <input id="share-code" aria-label="Código para compartir" type="text"
+              readonly autocomplete="off" spellcheck="false" />
+            <button id="copy-code" class="button primary" type="button">Copiar código</button>
+          </div>
+          <p class="note">Quien lo reciba puede pegarlo en «Abrir código» de Enlace.</p>
+        </div>
         <label class="sr-only" for="share-link">Enlace para compartir</label>
-        <div class="link-box">
+        <div class="link-box" id="full-share">
           <input
             id="share-link"
             type="text"

@@ -523,6 +523,43 @@ input::placeholder {
   min-width: 90px;
   flex: none;
 }
+#share-code {
+  font: 500 16px/1.3 ui-monospace, Consolas, monospace;
+  color: #f1f1ef;
+}
+#code-entry {
+  font-size: 16px;
+}
+#code-form, #full-share.compact {
+  margin-top: 0;
+}
+#code-open {
+  font-size: 14px;
+}
+#full-share.compact input {
+  display: none;
+}
+#full-share.compact .button {
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: #ececea;
+}
+#full-share.compact .button:hover {
+  color: #fff;
+}
+@media (max-width: 435px) {
+  #short-share .link-box {
+    flex-direction: column;
+    gap: 10px;
+  }
+  #share-code {
+    text-align: center;
+  }
+}
 #new-upload,
 #download-again,
 #send-my-file {

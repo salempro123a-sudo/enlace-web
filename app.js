@@ -283,6 +283,67 @@
       throw new Error("El PIN no es correcto.");
     }
   }
+  // La URL y el código son dos formas de compartir el mismo envío.
+  // El servidor recibe una referencia opaca y el fragmento cifrado, nunca el código.
+  function isShareCode(value) {
+    return typeof value === "string" && /^[A-Za-z0-9_-]{21}[AQgw]$/.test(value);
+  }
+  const codeLookup = code => we("enlace-lookup-v1:" + code);
+  async function codeKey(code, iv) {
+    const secret = await crypto.subtle.importKey("raw", L(code), "HKDF", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey(
+      { name: "HKDF", hash: "SHA-256", salt: iv, info: B.encode("enlace-box-v1") },
+      secret, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"],
+    );
+  }
+  async function codeRequest(action, body) {
+    const response = await fetch(new URL(R).origin + "/rest/v1/rpc/enlace_short_" + action, {
+      method: "POST", credentials: "omit", redirect: "error", cache: "no-store",
+      signal: globalThis.AbortSignal?.timeout?.(8000),
+      headers: {
+        "Content-Type": "application/json",
+        apikey: "sb_publishable_AKuElxfnbw9WoOY6vACsrA_CHunsM15",
+      },
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) throw new Error("No se pudo consultar el código. Inténtalo de nuevo.");
+    return response.json();
+  }
+  async function registerCode(fragment, part) {
+    const code = D(N(16));
+    const iv = N(12);
+    const cipher = await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv }, await codeKey(code, iv), L(fragment),
+    );
+    const saved = await codeRequest("register", {
+      p_id: part.id,
+      p_proof: await we("enlace-register-v1:" + await we(part.upload_token)),
+      p_lookup: await codeLookup(code),
+      p_box: D(Uint8Array.from([...iv, ...new Uint8Array(cipher)])),
+    });
+    return saved === true ? code : "";
+  }
+  async function resolveCode(code) {
+    let box;
+    try {
+      box = await codeRequest("open", { p_lookup: await codeLookup(code) });
+    } catch {
+      throw new Error("No se pudo consultar el código. Comprueba tu conexión y vuelve a intentarlo.");
+    }
+    if (!box) throw new Error("El código venció, se eliminó o no es válido.");
+    try {
+      if (typeof box !== "string" || box.length < 146 || box.length > 631) z();
+      const bytes = L(box);
+      if (D(bytes) !== box) z();
+      const iv = bytes.subarray(0, 12);
+      const payload = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv }, await codeKey(code, iv), bytes.subarray(12),
+      );
+      return be(D(new Uint8Array(payload)), true);
+    } catch {
+      throw new Error("No se pudo verificar el código. Pide uno nuevo.");
+    }
+  }
   async function xe(e, t) {
     let r = await ee(t),
       i;
@@ -947,6 +1008,8 @@
     C = null,
     T = null,
     receiveHash = "",
+    outgoingFragment = "",
+    receiveVersion = 0,
     preview = null,
     X = !1,
     _ = (e) => {
@@ -1278,8 +1341,16 @@
           ...(e ? { folder: !0 } : {}),
         }),
         E = new URL(location.href);
+      n("progress-title").textContent = "Creando enlace…";
+      // El fallo del registro opcional nunca invalida una subida terminada.
+      const code = await registerCode(m, i[0]).catch(() => "");
+      outgoingFragment = m;
+      n("share-code").value = code;
+      n("short-share").hidden = !code;
+      n("full-share").className = code ? "link-box compact" : "link-box";
+      n("copy-link").textContent = code ? "Copiar enlace directo" : "Copiar";
       ((E.search = ""),
-        (E.hash = "f=" + m),
+        (E.hash = "f=" + (code || m)),
         (n("share-link").value = E.href),
         (n("result-name").textContent = r.name),
         (n("result-size").textContent = _(r.size)),
@@ -1365,8 +1436,11 @@
       throw new Error("No se pudo verificar el archivo. Pide un enlace nuevo.");
     return { info, meta, size: part ? part.totalSize : meta.size };
   }
+  function currentHash() {
+    return receiveHash === location.hash && !X;
+  }
   function isCurrentLink(link) {
-    return link && C === link && receiveHash === location.hash && !X;
+    return link && C === link && currentHash();
   }
   function showFile(name, size) {
     n("receive-name").textContent = name;
@@ -1577,15 +1651,79 @@
       }
     else Z(e.dataTransfer.files[0]);
   });
+  async function copyShareCode(code, url) {
+    if (!isShareCode(code) || new URL(url).hash !== "#f=" + code) z();
+    if (window.EnlaceAndroid) {
+      if (!window.EnlaceAndroid.copyCode(code, url)) z();
+      return;
+    }
+    // Un editor con formato recibe un vínculo. Un chat de texto recibe solo el código.
+    if (navigator.clipboard?.write && globalThis.ClipboardItem && url.startsWith("https://")) {
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.textContent = code;
+      try {
+        await navigator.clipboard.write([new ClipboardItem({
+          "text/plain": new Blob([code], { type: "text/plain" }),
+          "text/html": new Blob([anchor.outerHTML], { type: "text/html" }),
+        })]);
+        return;
+      } catch {}
+    }
+    await navigator.clipboard.writeText(code);
+  }
+  n("copy-code").addEventListener("click", async () => {
+    try {
+      await copyShareCode(n("share-code").value, n("share-link").value);
+      ie("Código copiado");
+    } catch {
+      n("share-code").select();
+      ie("Copia el código.");
+    }
+  });
+  if (n("code-open")) {
+    const open = n("code-open"), form = n("code-form"), input = n("code-entry");
+    open.hidden = false;
+    open.addEventListener("click", () => {
+      form.hidden = !form.hidden;
+      open.setAttribute("aria-expanded", String(!form.hidden));
+      n("code-error").textContent = "";
+      if (form.hidden) input.value = "";
+      else input.focus();
+    });
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      if (M || ae) return;
+      const value = input.value.trim();
+      if (!isShareCode(value)) {
+        n("code-error").textContent = "Pega los 22 caracteres del código.";
+        return;
+      }
+      input.value = "";
+      form.hidden = true;
+      open.setAttribute("aria-expanded", "false");
+      n("code-error").textContent = "";
+      location.hash = "f=" + value;
+    });
+  }
+  function clearShare() {
+    outgoingFragment = "";
+    n("share-code").value = "";
+    n("share-link").value = "";
+    n("short-share").hidden = true;
+  }
   n("copy-link").addEventListener("click", async () => {
     try {
       (await navigator.clipboard.writeText(n("share-link").value),
         ie("Copiado"));
     } catch {
+      n("full-share").className = "link-box";
+      n("copy-link").textContent = "Copiar";
       (n("share-link").select(), ie("Copia el enlace."));
     }
   });
   n("new-upload").addEventListener("click", () => {
+    clearShare();
     ((O = null), (Y = null), (G = null), ce.render(), W(), F("send"));
   });
   n("delete-upload").addEventListener("click", async () => {
@@ -1602,7 +1740,7 @@
         (O = null),
         (Y = null),
         (G = null),
-        (n("share-link").value = ""),
+        clearShare(),
         F("send"),
         ie("Eliminado"));
     } catch (t) {
@@ -1670,6 +1808,7 @@
     }
     C = null;
     T = null;
+    const version = ++receiveVersion;
     receiveHash = location.hash;
     preview = null;
     n("receive-pin").value = "";
@@ -1694,7 +1833,13 @@
         return;
       }
       try {
-        C = be(receiveHash.slice(3));
+        const fragment = receiveHash.slice(3);
+        if (isShareCode(fragment)) {
+          n("receive-title").textContent = "Abriendo…";
+          const resolved = await resolveCode(fragment);
+          if (version !== receiveVersion || !currentHash()) return;
+          C = resolved;
+        } else C = be(fragment);
         const action = C.folder ? "Guardar carpeta" : "Descargar";
         n("download-again").textContent = action;
         n("pin-download").textContent = action;
@@ -1710,6 +1855,7 @@
           await previewFile(C);
         }
       } catch (e) {
+        if (version !== receiveVersion || !currentHash()) return;
         ((n("receive-title").textContent = "No disponible"),
           (n("receive-error").textContent = e.message));
       }
